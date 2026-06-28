@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suno Prompt Studio</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f3efe7;
+      color: #1d2430;
+    }
+
+    .app {
+      width: min(1200px, calc(100% - 28px));
+      margin: 18px auto;
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 16px;
+    }
+
+    .box {
+      background: #fffdf8;
+      border: 1px solid #d9d4ca;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 16px 45px rgba(29, 36, 48, 0.10);
+    }
+
+    .top, .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: #175cd3;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    h1, h2, h3 { margin: 0; }
+    h1 { font-size: clamp(28px, 4vw, 48px); }
+    h2 { font-size: 22px; }
+    h3 { font-size: 17px; margin-bottom: 12px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .wide { grid-column: 1 / -1; }
+
+    label {
+      font-weight: 700;
+      color: #344054;
+      font-size: 14px;
+    }
+
+    select, input, textarea, button {
+      font: inherit;
+      border-radius: 8px;
+    }
+
+    select, input, textarea {
+      width: 100%;
+      border: 1px solid #c9c3b8;
+      background: #fff;
+      color: #1d2430;
+      padding: 12px 13px;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: #1570ef;
+      box-shadow: 0 0 0 4px rgba(21, 112, 239, 0.12);
+    }
+
+    button {
+      border: 0;
+      background: #1570ef;
+      color: white;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #175cd3; }
+
+    .reset {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 22px;
+    }
+
+    .result {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+    }
+
+    #promptOutput {
+      margin-top: 8px;
+      min-height: 330px;
+      direction: ltr;
+      text-align: left;
+      background: #101828;
+      color: #f9fafb;
+      border-color: #101828;
+    }
+
+    .status {
+      min-height: 22px;
+      margin: 10px 0 18px;
+      color: #087443;
+      font-weight: 700;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid #c9c3b8;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .chip {
+      border: 1px solid #c9c3b8;
+      background: #f7f4ee;
+      color: #1d2430;
+      padding: 9px 11px;
+      border-radius: 999px;
+    }
+
+    .chip.active {
+      background: #1570ef;
+      border-color: #1570ef;
+      color: #fff;
+    }
+
+    .inline-add {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .add-style {
+      border-top: 1px solid #d9d4ca;
+      padding-top: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .add-style button { background: #087443; }
+    .add-style button:hover { background: #075e35; }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .result { position: static; }
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        width: min(100% - 20px, 1200px);
+        margin: 10px auto;
+      }
+
+      .box { padding: 17px; }
+      .grid { grid-template-columns: 1fr; }
+      .top, .result-head { align-items: flex-start; }
+      .inline-add { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="box">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Suno Prompt Studio</p>
+          <h1>مولد برومبتات الأغاني</h1>
+        </div>
+        <button class="reset" id="resetBtn" type="button" title="إعادة ضبط">↺</button>
+      </header>
+
+      <div class="grid">
+        <div class="field">
+          <label for="languageSelect">اللغة</label>
+          <select id="languageSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="styleSelect">الستايل الموسيقي</label>
+          <select id="styleSelect"></select>
+        </div>
+
+        <div class="field">
+          <label for="voiceTypeSelect">نوع الصوت</label>
+          <select id="voiceTypeSelect">
+            <option value="male vocal">صوت رجالي</option>
+            <option value="female vocal">صوت نسائي</option>
+            <option value="duet male and female vocals">ديو رجالي ونسائي</option>
+            <option value="group vocals">أصوات جماعية</option>
+            <option value="choir backing vocals">كورال خلفي</option>
+            <option value="childlike soft vocal">صوت طفولي ناعم</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="voiceToneSelect">طابع الصوت</label>
+          <select id="voiceToneSelect">
+            <option value="powerful lead vocal">قوي</option>
+            <option value="soft intimate vocal">ناعم وقريب</option>
+            <option value="raspy emotional vocal">مبحوح عاطفي</option>
+            <option value="deep warm vocal">عميق ودافئ</option>
+            <option value="airy dreamy vocal">هوائي وحالم</option>
+            <option value="operatic theatrical vocal">أوبرالي مسرحي</option>
+            <option value="spoken word sections">مقاطع إلقاء</option>
+            <option value="rap verses with sung chorus">راب في الفيرس وكورس غنائي</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="singerProfileSelect">مرجع صوتي معروف</label>
+          <select id="singerProfileSelect">
+            <option value="">بدون مرجع</option>
+            <option value="deep warm Gulf male vocal, smooth phrasing, emotional Arabic delivery">محمد عبده - وصف خليجي دافئ</option>
+            <option value="powerful classic Arabic female vocal, dramatic phrasing, rich vibrato, tarab emotion">أم كلثوم - وصف طربي كلاسيكي</option>
+            <option value="soft ethereal female vocal, elegant phrasing, airy emotional tone">فيروز - وصف ناعم وحالم</option>
+            <option value="powerful soulful female vocal, wide range, emotional belts, modern pop tone">Adele - وصف بوب سول قوي</option>
+            <option value="smooth male pop vocal, warm tone, romantic delivery, clean modern phrasing">Ed Sheeran - وصف بوب دافئ</option>
+            <option value="bright youthful female pop vocal, catchy tone, playful modern delivery">Taylor Swift - وصف بوب شبابي</option>
+            <option value="dark cinematic male vocal, deep tone, intimate emotional delivery">The Weeknd - وصف داكن وسينمائي</option>
+            <option value="raspy soulful male vocal, bluesy texture, raw emotional tone">Joe Cocker - وصف خشن وبلوزي</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="ageVoiceSelect">العمر وطبيعة الصوت</label>
+          <select id="ageVoiceSelect">
+            <option value="">بدون تحديد</option>
+            <option value="young female vocal, bright and clean tone">بنت صغيرة / صوت صغير</option>
+            <option value="young woman vocal, fresh modern tone, clear pronunciation">شابة</option>
+            <option value="mature female vocal, warm emotional tone">امرأة ناضجة</option>
+            <option value="elderly female vocal, fragile emotional tone, vintage character">امرأة عجوز</option>
+            <option value="young male vocal, energetic clear tone">شاب</option>
+            <option value="mature male vocal, warm confident tone">رجل ناضج</option>
+            <option value="elderly male vocal, deep weathered tone, emotional storytelling">رجل عجوز</option>
+            <option value="rough raspy vocal texture">صوت خشن</option>
+            <option value="very rough gravelly vocal texture, raw emotional delivery">صوت خشن جدًا</option>
+            <option value="deep bass male vocal, low resonant tone">صوت عميق جدًا</option>
+            <option value="angelic soft vocal, delicate airy tone">صوت ملائكي ناعم</option>
+            <option value="opera trained theatrical vocal, dramatic vibrato">صوت أوبرالي مسرحي</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="moodSelect">الإحساس</label>
+          <select id="moodSelect">
+            <option value="emotional, heartfelt">عاطفي</option>
+            <option value="romantic, warm">رومانسي</option>
+            <option value="energetic, catchy">حماسي</option>
+            <option value="sad, cinematic">حزين سينمائي</option>
+            <option value="uplifting, bright">مبهج</option>
+            <option value="dark, dramatic">درامي داكن</option>
+            <option value="dreamy, atmospheric">حالم</option>
+            <option value="epic, grand">ملحمي</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="tempoSelect">الإيقاع</label>
+          <select id="tempoSelect">
+            <option value="mid tempo">متوسط</option>
+            <option value="slow tempo">بطيء</option>
+            <option value="upbeat tempo">سريع</option>
+            <option value="dance tempo">راقص</option>
+            <option value="ballad tempo">بالاد</option>
+            <option value="fast percussion-driven tempo">إيقاع سريع بالطبول</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sceneSelect">الجو / الإخراج</label>
+          <select id="sceneSelect">
+            <option value="studio quality production">تسجيل ستوديو</option>
+            <option value="live on stage concert atmosphere, crowd ambience">لايف على ستيج في كونسيرت</option>
+            <option value="theatrical stage performance, dramatic arrangement">مسرحي على ستيج</option>
+            <option value="cinematic soundtrack atmosphere">سينمائي</option>
+            <option value="MTV style polished pop performance">كليب بوب مصقول</option>
+            <option value="unplugged acoustic live session">جلسة أكوستك لايف</option>
+            <option value="large arena concert, big reverb, audience claps">حفلة أرينا كبيرة</option>
+            <option value="small intimate cafe performance">جلسة كافيه حميمة</option>
+            <option value="wedding party live band atmosphere">فرقة زواج لايف</option>
+            <option value="festival main stage energy">مهرجان وستيج كبير</option>
+            <option value="vintage vinyl warm analog sound">قديم وفينيل دافئ</option>
+            <option value="modern radio-ready mix, clean master">مكس حديث جاهز للراديو</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="structureSelect">بنية الأغنية</label>
+          <select id="structureSelect">
+            <option value="intro, verse, pre-chorus, big chorus, bridge, final chorus">Intro / Verse / Chorus</option>
+            <option value="short intro, catchy hook, verse, hook, outro">هوك سريع</option>
+            <option value="slow build intro, emotional verse, explosive chorus">بداية هادئة وكورس قوي</option>
+            <option value="instrumental intro, vocal verse, chant chorus, outro">مقدمة موسيقية وكورس جماعي</option>
+            <option value="minimal verse, repeated catchy chorus, dance break">كورس متكرر وبريك راقص</option>
+          </select>
+        </div>
+
+        <div class="field wide">
+          <label>الآلات</label>
+          <div class="chips" id="instrumentChips"></div>
+          <div class="inline-add">
+            <input id="customInstrumentInput" type="text" placeholder="أضف آلة غير موجودة: saxophone, oud, choir pads" />
+            <button id="addInstrumentBtn" type="button">إضافة</button>
+          </div>
+        </div>
+
+        <div class="field wide">
+          <label for="ideaInput">فكرة الأغنية أو كلمات مفتاحية</label>
+          <textarea id="ideaInput" rows="4" placeholder="مثال: أغنية عن الشوق بعد سفر طويل، كلمات عربية فصحى بسيطة، كورس يعلق بالذهن"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <aside class="box result">
+      <div class="result-head">
+        <div>
+          <p class="eyebrow">النص النهائي</p>
+          <h2>برومبت جاهز للنسخ</h2>
+        </div>
+        <button id="copyBtn" type="button">نسخ</button>
+      </div>
+
+      <textarea id="promptOutput" readonly></textarea>
+      <p class="status" id="copyStatus"></p>
+
+      <form class="add-style" id="addStyleForm">
+        <h3>إضافة ستايل خاص</h3>
+        <div class="field">
+          <label for="newStyleName">اسم الستايل</label>
+          <input id="newStyleName" type="text" placeholder="مثال: شيلة عصرية" />
+        </div>
+
+        <div class="field">
+          <label for="newStylePrompt">وصفه داخل البرومبت</label>
+          <input id="newStylePrompt" type="text" placeholder="modern sheilat rhythm, Gulf percussion, chant vocals" />
+        </div>
+
+        <button type="submit">حفظ الستايل</button>
+      </form>
+    </aside>
+  </main>
+
+  <script>
+    const defaultStyles = {
+      ar: {
+        label: "عربي",
+        styles: [
+          ["خليجي طربي", "Arabic Gulf tarab, oud, qanun, warm percussion, expressive vocal"],
+          ["شيلة", "Saudi sheilat, chant vocal, Gulf percussion, strong rhythmic claps"],
+          ["سامري", "Saudi samri rhythm, traditional Gulf percussion, group claps, desert folk mood"],
+          ["ينبعاوي", "Yanbawi Hijazi groove, oud, mirwas percussion, call and response vocals"],
+          ["مصري شعبي", "Egyptian shaabi, darbuka, accordion, street party energy, catchy hook"],
+          ["مهرجانات", "Egyptian mahraganat, heavy electronic beat, autotuned vocal, street energy"],
+          ["لبناني رومانسي", "Lebanese romantic pop, soft strings, piano, emotional vocal"],
+          ["عراقي حزين", "Iraqi sad ballad, maqam feel, oud, violin, deep emotional vocal"],
+          ["مغربي راي", "Maghrebi rai, darbuka, synth brass, North African groove"],
+          ["طرب كلاسيكي", "classic Arabic tarab, long melodic phrases, oud, strings, live percussion"],
+          ["عربي بوب", "modern Arabic pop, polished production, catchy chorus, radio-ready mix"]
+        ]
+      },
+      en: {
+        label: "إنجليزي",
+        styles: [
+          ["Country Pop", "country pop, acoustic guitar, banjo, warm Nashville vocal"],
+          ["Classic Country", "classic country, pedal steel guitar, storytelling lyrics, steady drums"],
+          ["Bluegrass", "bluegrass, fast banjo, fiddle, mandolin, acoustic bass"],
+          ["Delta Blues", "Delta blues, slide guitar, raw vocal, vintage room sound"],
+          ["Chicago Blues", "Chicago blues, electric guitar, harmonica, walking bass"],
+          ["Soul Blues", "soul blues, organ, expressive guitar, heartfelt vocal"],
+          ["Indie Rock", "indie rock, jangly guitars, punchy drums, melodic chorus"],
+          ["Synth Pop", "synth pop, bright analog synths, tight beat, glossy hook"],
+          ["R&B", "modern R&B, smooth bass, lush chords, soulful vocal runs"],
+          ["Hip Hop", "hip hop beat, 808 bass, crisp drums, confident flow"],
+          ["Folk Acoustic", "acoustic folk, fingerpicked guitar, intimate vocal, organic texture"],
+          ["EDM Festival", "EDM festival anthem, big synth drop, sidechain bass, crowd energy"]
+        ]
+      },
+      es: {
+        label: "إسباني",
+        styles: [
+          ["Reggaeton", "reggaeton, dembow rhythm, Latin percussion, catchy urbano hook"],
+          ["Flamenco Pop", "flamenco pop, nylon guitar, palmas, passionate Spanish vocal"],
+          ["Latin Ballad", "Latin ballad, piano, strings, romantic vocal, dramatic chorus"],
+          ["Salsa", "salsa, brass section, clave rhythm, energetic percussion"],
+          ["Bachata", "bachata, requinto guitar, syncopated percussion, romantic mood"]
+        ]
+      },
+      fr: {
+        label: "فرنسي",
+        styles: [
+          ["French Pop", "French pop, elegant chords, soft synths, melodic vocal"],
+          ["Chanson", "French chanson, accordion, piano, poetic vocal delivery"],
+          ["French House", "French house, disco bassline, filtered synths, dance groove"],
+          ["Afro French", "Afro-French pop, warm percussion, bright guitars, smooth vocal"]
+        ]
+      }
+    };
+
+    const instrumentOptions = [
+      ["oud", "عود"],
+      ["qanun", "قانون"],
+      ["ney flute", "ناي"],
+      ["darbuka", "دربكة"],
+      ["riq", "رق"],
+      ["tabla", "طبلة"],
+      ["mirwas percussion", "مرواس"],
+      ["hand claps", "تصفيق"],
+      ["Arabic strings", "وتريات عربية"],
+      ["violin", "كمان"],
+      ["piano", "بيانو"],
+      ["acoustic guitar", "جيتار أكوستك"],
+      ["electric guitar", "جيتار كهربائي"],
+      ["bass guitar", "بيس"],
+      ["saxophone", "ساكسفون"],
+      ["trumpet", "ترومبيت"],
+      ["synth pads", "سينث باد"],
+      ["808 bass", "808 بيس"],
+      ["orchestral drums", "طبول أوركسترالية"],
+      ["choir backing vocals", "كورال"]
+    ];
+
+    const storageKey = "sunoPromptStudio.customStyles";
+
+    const languageSelect = document.querySelector("#languageSelect");
+    const styleSelect = document.querySelector("#styleSelect");
+    const voiceTypeSelect = document.querySelector("#voiceTypeSelect");
+    const voiceToneSelect = document.querySelector("#voiceToneSelect");
+    const singerProfileSelect = document.querySelector("#singerProfileSelect");
+    const ageVoiceSelect = document.querySelector("#ageVoiceSelect");
+    const moodSelect = document.querySelector("#moodSelect");
+    const tempoSelect = document.querySelector("#tempoSelect");
+    const sceneSelect = document.querySelector("#sceneSelect");
+    const structureSelect = document.querySelector("#structureSelect");
+    const instrumentChips = document.querySelector("#instrumentChips");
+    const customInstrumentInput = document.querySelector("#customInstrumentInput");
+    const addInstrumentBtn = document.querySelector("#addInstrumentBtn");
+    const ideaInput = document.querySelector("#ideaInput");
+    const output = document.querySelector("#promptOutput");
+    const copyBtn = document.querySelector("#copyBtn");
+    const copyStatus = document.querySelector("#copyStatus");
+    const resetBtn = document.querySelector("#resetBtn");
+    const addStyleForm = document.querySelector("#addStyleForm");
+    const newStyleName = document.querySelector("#newStyleName");
+    const newStylePrompt = document.querySelector("#newStylePrompt");
+
+    let customStyles = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    let selectedInstruments = [];
+
+    function getCurrentStyles() {
+      const language = languageSelect.value;
+      return [
+        ...defaultStyles[language].styles,
+        ...(customStyles[language] || [])
+      ];
+    }
+
+    function fillLanguages() {
+      languageSelect.innerHTML = Object.entries(defaultStyles)
+        .map(([value, item]) => `<option value="${value}">${item.label}</option>`)
+        .join("");
+    }
+
+    function fillStyles() {
+      styleSelect.innerHTML = getCurrentStyles()
+        .map(([name], index) => `<option value="${index}">${name}</option>`)
+        .join("");
+    }
+
+    function renderInstrumentChips() {
+      instrumentChips.innerHTML = instrumentOptions.map(([value, label]) => {
+        const active = selectedInstruments.includes(value) ? "active" : "";
+        return `<button type="button" class="chip ${active}" data-instrument="${value}">${label}</button>`;
+      }).join("");
+
+      document.querySelectorAll(".chip").forEach((button) => {
+        button.addEventListener("click", () => {
+          const value = button.dataset.instrument;
+
+          if (selectedInstruments.includes(value)) {
+            selectedInstruments = selectedInstruments.filter((item) => item !== value);
+          } else {
+            selectedInstruments.push(value);
+          }
+
+          renderInstrumentChips();
+          copyStatus.textContent = "";
+          buildPrompt();
+        });
+      });
+    }
+
+    function buildPrompt() {
+      const selectedStyle = getCurrentStyles()[Number(styleSelect.value)] || getCurrentStyles()[0];
+
+      const parts = [
+        selectedStyle?.[1],
+        voiceTypeSelect.value,
+        voiceToneSelect.value,
+        singerProfileSelect.value,
+        ageVoiceSelect.value,
+        moodSelect.value,
+        tempoSelect.value,
+        sceneSelect.value,
+        structureSelect.value,
+        selectedInstruments.length ? `instruments: ${selectedInstruments.join(", ")}` : "",
+        ideaInput.value.trim()
+      ].filter(Boolean);
+
+      output.value = parts.join(", ");
+    }
+
+    function resetForm() {
+      languageSelect.value = "ar";
+      fillStyles();
+      styleSelect.value = "0";
+      voiceTypeSelect.value = "male vocal";
+      voiceToneSelect.value = "powerful lead vocal";
+      singerProfileSelect.value = "";
+      ageVoiceSelect.value = "";
+      moodSelect.value = "emotional, heartfelt";
+      tempoSelect.value = "mid tempo";
+      sceneSelect.value = "studio quality production";
+      structureSelect.value = "intro, verse, pre-chorus, big chorus, bridge, final chorus";
+      selectedInstruments = [];
+      customInstrumentInput.value = "";
+      ideaInput.value = "";
+      copyStatus.textContent = "";
+      renderInstrumentChips();
+      buildPrompt();
+    }
+
+    fillLanguages();
+    fillStyles();
+    renderInstrumentChips();
+    buildPrompt();
+
+    [
+      languageSelect,
+      styleSelect,
+      voiceTypeSelect,
+      voiceToneSelect,
+      singerProfileSelect,
+      ageVoiceSelect,
+      moodSelect,
+      tempoSelect,
+      sceneSelect,
+      structureSelect,
+      ideaInput
+    ].forEach((element) => {
+      element.addEventListener("input", () => {
+        if (element === languageSelect) {
+          fillStyles();
+          styleSelect.value = "0";
+        }
+
+        copyStatus.textContent = "";
+        buildPrompt();
+      });
+    });
+
+    addInstrumentBtn.addEventListener("click", () => {
+      const value = customInstrumentInput.value.trim();
+
+      if (!value) return;
+
+      selectedInstruments.push(value);
+      customInstrumentInput.value = "";
+      copyStatus.textContent = "";
+      buildPrompt();
+    });
+
+    customInstrumentInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addInstrumentBtn.click();
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(output.value);
+        copyStatus.textContent = "تم نسخ البرومبت.";
+      } catch {
+        output.select();
+        document.execCommand("copy");
+        copyStatus.textContent = "تم نسخ البرومبت.";
+      }
+    });
+
+    resetBtn.addEventListener("click", resetForm);
+
+    addStyleForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const language = languageSelect.value;
+      const name = newStyleName.value.trim();
+      const prompt = newStylePrompt.value.trim();
+
+      if (!name || !prompt) {
+        copyStatus.textContent = "اكتب اسم الستايل ووصفه أولًا.";
+        return;
+      }
+
+      customStyles[language] ||= [];
+      customStyles[language].push([name, prompt]);
+      localStorage.setItem(storageKey, JSON.stringify(customStyles));
+
+      fillStyles();
+      styleSelect.value = String(getCurrentStyles().length - 1);
+
+      newStyleName.value = "";
+      newStylePrompt.value = "";
+      copyStatus.textContent = "تم حفظ الستايل وإضافته للقائمة.";
+
+      buildPrompt();
+    });
+  </script>
+</body>
+</html>
